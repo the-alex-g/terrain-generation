@@ -2,7 +2,7 @@
 (defparameter *breadth* 2)
 (defparameter *custom-actions* (make-hash-table))
 
-(defun default-elevation-algorithm (pos &optional below)
+(defun default-elevation-algorithm (pos &rest ignore)
   (round (* *height* 0.5
 	    (1+ (sin (* (x pos) (/ 1 *breadth*))))
 	    (1+ (cos (* (y pos) (/ 1 *breadth*)))))))
@@ -10,24 +10,22 @@
 (defparameter *elevation-function* #'default-elevation-algorithm)
 (defparameter *blocks-los-function* (lambda (pos)
 				      (> (get-elevation pos) (1+ (z pos)))))
-(defparameter *can-move-function* (lambda (pos from)
-				    (let ((new-elevation (get-elevation pos))
-					  (old-elevation (get-elevation from)))
-				      (> (abs (- new-elevation old-elevation)) 1))))
-(defparameter *get-new-elevation-function* (lambda (pos from)
-					     (get-elevation pos)))
+(defparameter *get-destination-function*
+  (lambda (pos from)
+    (let ((new-elevation (get-elevation pos))
+	  (old-elevation (z from)))
+      (if (<= (abs (- new-elevation old-elevation)) 1)
+	  (setz pos new-elevation)
+	  from))))
 
 (defun get-elevation (pos &optional below)
-  (funcall *elevation-function* pos))
+  (funcall *elevation-function* pos below))
 
 (defun blocks-los (pos)
   (funcall *blocks-los-function* pos))
 
-(defun can-move-p (pos from)
-  (funcall *can-move-function* pos from))
-
-(defun get-new-elevation (pos from)
-  (funcall *get-new-elevation-function* pos from))
+(defun get-destination (pos from)
+  (funcall *get-destination-function* pos from))
 
 (defun has-los (from to)
   (let ((distance (round (vdist from to))))
@@ -73,10 +71,10 @@
 		     ((eq input #\l) (run pos omniscience (not limited)))
 		     (t
 		      (let ((new-pos (cond ((member input '(#\a #\w #\s #\d))
-					    (let* ((new-pos (v+ pos (get-direction input))))
-					      (if (and limited (not (can-move-p new-pos pos)))
-						  pos
-						  (setz new-pos (get-new-elevation new-pos pos)))))
+					    (let ((new-pos (v+ pos (get-direction input))))
+					      (if limited
+						  (get-destination new-pos pos)
+						  (setz new-pos (get-elevation new-pos)))))
 					   ((gethash input *custom-actions* nil)
 					    (funcall (gethash input *custom-actions*) pos)))))
 			(when new-pos
