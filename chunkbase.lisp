@@ -38,6 +38,22 @@
     (gethash pos chunk nil)))
 
 (setf *blocks-los-function* (lambda (pos) (cell-full-p (setz pos (1+ (z pos))))))
+(setf *get-destination-function*
+      (lambda (pos from)
+	(let* ((elevation (z from))
+	       (level (setz pos elevation))
+	       (below (setz pos (1- elevation)))
+	       (above (setz pos (1+ elevation))))
+	  (cond ((and (cell-full-p above)
+		      (not (cell-full-p (setz pos (+ 2 elevation)))))
+		 above)
+		((and (cell-full-p level)
+		      (not (cell-full-p above)))
+		 level)
+		((and (cell-full-p below)
+		      (not (cell-full-p level)))
+		 below)
+		(t from)))))
 
 (defun add-cell (pos)
   (with-chunk (chunk pos)
