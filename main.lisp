@@ -1,0 +1,5 @@
+(ql:quickload :trivial-raw-io)
+(load "terminal.lisp")
+(load "colors.lisp")
+(load "vectors.lisp")
+(load "terrain.lisp")
