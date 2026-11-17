@@ -39,7 +39,8 @@
 	   (with-chunk (chunk pos)
 	     (gethash pos chunk nil)))))
 
-(setf *blocks-los-function* (lambda (pos) (cell-full-p (setz pos (1+ (z pos))))))
+(setf *blocks-los-function* (lambda (pos) (and (cell-full-p pos)
+					       (cell-full-p (incz pos)))))
 (setf *get-destination-function*
       (lambda (pos from)
 	(let* ((elevation (z from))
@@ -67,11 +68,12 @@
     (remhash pos chunk)
     pos))
 
-(defun z-range (pos)
-  (loop for z from (get-elevation pos) downto *min-elevation*
-	when (and (not (cell-full-p (setz pos (1+ z))))
-		  (cell-full-p (setz pos z)))
-	  collect z))
+(defun z-range (pos start)
+  (loop for i from *min-elevation* to *max-elevation*
+	when (let ((z (mod (- start i) (1+ *max-elevation*))))
+	       (and (not (cell-full-p (setz pos (1+ z))))
+		    (cell-full-p (setz pos z))))
+	  collect (mod (- start i) (1+ *max-elevation*))))
 
 (setf (gethash #\p *custom-actions*)
       (lambda (pos)
@@ -108,3 +110,15 @@
 		    (setz (remove-cell (setz new-pos (1+ elevation))) elevation)
 		    new-pos))
 	      pos))))
+(setf (gethash #\/ *custom-actions*)
+      (lambda (pos)
+	(format t "~{~a~%~}"(loop for z from *max-elevation* downto *min-elevation*
+				  collect (format nil "~{~a~}"
+						  (loop for x from (- (x pos) 10) to (+ (x pos) 10)
+							collect (cond ((and (= z (1+ (z pos))) (= x (x pos)))
+								       " @ ")
+								      ((cell-full-p (vec x (y pos) z))
+								       "###")
+								      (t
+								       "   "))))))
+	pos))

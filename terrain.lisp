@@ -9,7 +9,7 @@
 
 (defparameter *elevation-function* #'default-elevation-algorithm)
 (defparameter *blocks-los-function* (lambda (pos)
-				      (> (get-elevation pos) (1+ (z pos)))))
+				      (> (get-elevation pos) (z pos))))
 (defparameter *get-destination-function*
   (lambda (pos from)
     (let ((new-elevation (get-elevation pos))
@@ -27,18 +27,18 @@
 (defun get-destination (pos from)
   (funcall *get-destination-function* pos from))
 
-(defun z-range (pos)
+(defun z-range (pos start)
   (list (z pos)))
 
 (defun has-los (from to)
-  (loop for z in (z-range to)
+  (loop for z in (z-range to (z from))
 	when (let ((distance (round (vdist from (setz to z)))))
 	       (or (<= distance 0)
 		   (flet ((get-point (s)
 			    (let ((m (/ s distance)))
 			      (vround (vec (lerp (x from) (x to) m)
 					   (lerp (y from) (y to) m)
-					   (lerp (z from) (z to) m))))))
+					   (lerp (z from) z m))))))
 		     (loop for s from 0 to distance
 			   never (blocks-los (get-point s))))))
 	  return z))
@@ -50,7 +50,7 @@
 		collect (loop for x from (- (x anchor) distance) to (+ (x anchor) distance)
 			      collect (let* ((pos (vec x y (get-elevation (vec x y 0))))
 					     (playerp (v= viewpoint pos :2d t))
-					     (los (has-los viewpoint pos)))
+					     (los (has-los (incz viewpoint) pos)))
 					(if (or all los)
 					    (apply-color (cond (playerp " @ ")
 							       (num (format nil "~2d " (z pos)))

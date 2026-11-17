@@ -33,6 +33,8 @@
        (or 2d (= (z a) (z b)))))
 (defun setz (vec z)
   (vec (x vec) (y vec) z))
+(defun incz (vec)
+  (setz vec (1+ (z vec))))
 
 (defparameter *up* (vec 0 -1 0))
 (defparameter *down* (vec 0 1 0))
