@@ -1,10 +1,20 @@
 (defparameter *height* 5)
 (defparameter *breadth* 2)
 
-(defun get-elevation (pos)
+(defun default-elevation-algorithm (pos)
   (round (* *height* 0.5
 	    (1+ (sin (* (x pos) (/ 1 *breadth*))))
 	    (1+ (cos (* (y pos) (/ 1 *breadth*)))))))
+
+(defparameter *elevation-function* #'default-elevation-algorithm)
+(defparameter *blocks-los-function* (lambda (pos)
+				      (> (get-elevation pos) (1+ (z pos)))))
+
+(defun get-elevation (pos)
+  (funcall *elevation-function* pos))
+
+(defun blocks-los (pos)
+  (funcall *blocks-los-function* pos))
 
 (defun has-los (from to)
   (let ((distance (round (vdist from to))))
@@ -15,7 +25,7 @@
 				(lerp (y from) (y to) m)
 				(lerp (z from) (z to) m))))))
 	  (loop for s from 0 to distance
-		always (<= (get-elevation (get-point s)) (1+ (z (get-point s)))))))))
+		never (blocks-los (get-point s)))))))
 
 (defun print-terrain (&key (viewpoint *zero*) (anchor *zero*) (distance 10) all num)
   (apply-default-colors)
