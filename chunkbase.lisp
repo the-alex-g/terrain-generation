@@ -34,8 +34,10 @@
 	  (get-chunk-elevation chunk (setz pos (or below *max-elevation*))))))
 
 (defun cell-full-p (pos)
-  (with-chunk (chunk pos)
-    (gethash pos chunk nil)))
+  (and (<= (z pos) *max-elevation*)
+       (or (< (z pos) *min-elevation*) 
+	   (with-chunk (chunk pos)
+	     (gethash pos chunk nil)))))
 
 (setf *blocks-los-function* (lambda (pos) (cell-full-p (setz pos (1+ (z pos))))))
 (setf *get-destination-function*
@@ -64,6 +66,12 @@
   (with-chunk (chunk pos)
     (remhash pos chunk)
     pos))
+
+(defun z-range (pos)
+  (loop for z from (get-elevation pos) downto *min-elevation*
+	when (and (not (cell-full-p (setz pos (1+ z))))
+		  (cell-full-p (setz pos z)))
+	  collect z))
 
 (setf (gethash #\p *custom-actions*)
       (lambda (pos)
