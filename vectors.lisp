@@ -27,10 +27,10 @@
     (sqrt (+ (* (x v) (x v))
 	     (* (y v) (y v))
 	     (* (z v) (z v))))))
-(defun v= (a b)
+(defun v= (a b &key 2d)
   (and (= (x a) (x b))
        (= (y a) (y b))
-       (= (z a) (z b))))
+       (or 2d (= (z a) (z b)))))
 (defun setz (vec z)
   (vec (x vec) (y vec) z))
 

@@ -44,7 +44,7 @@
 	  (loop for y from (- (y anchor) distance) to (+ (y anchor) distance)
 		collect (loop for x from (- (x anchor) distance) to (+ (x anchor) distance)
 			      collect (let* ((pos (vec x y (get-elevation (vec x y 0))))
-					     (playerp (v= viewpoint pos)))
+					     (playerp (v= viewpoint pos :2d t)))
 					(if (or all (has-los viewpoint pos))
 					    (apply-color (cond (playerp " @ ")
 							       (num (format nil "~2d " (z pos)))
