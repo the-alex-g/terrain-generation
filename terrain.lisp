@@ -86,6 +86,15 @@
 	       (cond ((eq input #\o) (run pos (not omniscience) limited))
 		     ((eq input #\l) (run pos omniscience (not limited)))
 		     ((eq input #\/) (run pos omniscience limited :elevation (not elevation)))
+		     ((eq input #\j)
+		      (let ((direction (get-direction (trivial-raw-io:read-char))))
+			(if direction
+			    (let* ((new-pos (v+ pos direction))
+				   (elevation (get-elevation new-pos)))
+			      (if (<= elevation (1+ (z pos)))
+				  (run (setz new-pos elevation) omniscience limited)
+				  (run pos omniscience limited)))
+			    (run pos omniscience limited))))
 		     (t
 		      (let ((new-pos (cond ((member input '(#\a #\w #\s #\d))
 					    (let ((new-pos (v+ pos (get-direction input))))
