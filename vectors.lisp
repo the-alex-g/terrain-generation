@@ -1,7 +1,7 @@
 (defun x (a) (car a))
 (defun y (a) (cadr a))
 (defun z (a) (caddr a))
-(defun vec (x y z) (list x y z))
+(defun vec (x y &optional (z 0)) (list x y z))
 (defmacro vecop-2 (operator p1 p2)
   `(vec (,operator (x ,p1) (x ,p2))
 	(,operator (y ,p1) (y ,p2))
