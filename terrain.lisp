@@ -1,37 +1,33 @@
 (defparameter *height* 5)
 (defparameter *breadth* 2)
 (defparameter *custom-actions* (make-hash-table))
+(defparameter *min-elevation* 0)
+(defparameter *max-elevation* 10)
 
-(defun default-elevation-algorithm (pos &rest ignore)
+(defun default-elevation-algorithm (pos)
   (round (* *height* 0.5
 	    (1+ (sin (* (x pos) (/ 1 *breadth*))))
 	    (1+ (cos (* (y pos) (/ 1 *breadth*)))))))
 
-(defparameter *elevation-function* #'default-elevation-algorithm)
-(defparameter *blocks-los-function* (lambda (pos)
-				      (> (get-elevation pos) (z pos))))
-(defparameter *get-destination-function*
-  (lambda (pos from)
-    (let ((new-elevation (get-elevation pos))
-	  (old-elevation (z from)))
-      (if (<= (abs (- new-elevation old-elevation)) 1)
-	  (setz pos new-elevation)
-	  from))))
-
-(defun get-elevation (pos &optional below)
-  (funcall *elevation-function* pos below))
+(defun get-elevation (pos)
+  (default-elevation-algorithm pos))
 
 (defun blocks-los (pos)
-  (funcall *blocks-los-function* pos))
+  (> (get-elevation pos) (z pos)))
 
 (defun get-destination (pos from)
-  (funcall *get-destination-function* pos from))
+  (let ((new-elevation (get-elevation pos))
+	(old-elevation (z from)))
+    (if (<= (abs (- new-elevation old-elevation)) 1)
+	(setz pos new-elevation)
+	from)))
 
-(defun z-range (pos start)
+;; this exists to potentially allow fully 3d terrain
+(defun z-range (pos)
   (list (z pos)))
 
 (defun has-los (from to)
-  (loop for z in (z-range to (z from))
+  (loop for z in (z-range to)
 	when (let ((distance (round (vdist from (setz to z)))))
 	       (or (<= distance 0)
 		   (flet ((get-point (s)
@@ -67,14 +63,29 @@
 	((eq input #\w) *up*)
 	((eq input #\s) *down*)))
 
+(defun print-elevation (pos &key (distance 10))
+  (format t "~{~a~%~}"(loop for z from *max-elevation* downto *min-elevation*
+			    collect (format nil "~{~a~}"
+					    (loop for x from (- (x pos) distance) to (+ (x pos) distance)
+						  collect (cond ((and (= z (1+ (z pos))) (= x (x pos)))
+								 " @ ")
+								((<= z (get-elevation (vec x (y pos))))
+								 "###")
+								(t
+								 "   ")))))))
+
 (defun explore (&key lim trace)
-  (labels ((run (pos omniscience limited)
+  (labels ((run (pos omniscience limited &key elevation)
 	     (clear-screen)
-	     (print-terrain :viewpoint pos :anchor (if trace pos *zero*) :all omniscience :num omniscience)
-	     (format t "omniscient: ~:[f~;t~]    limited: ~:[f~;t~]    elevation: ~d~%" omniscience limited (z pos))
+	     (if elevation
+		 (print-elevation pos)
+		 (print-terrain :viewpoint pos :anchor (if trace pos *zero*) :all omniscience :num omniscience))
+	     (format t "omniscient: ~:[f~;t~]    limited: ~:[f~;t~]    elevation: ~d~%"
+		     omniscience limited (z pos))
 	     (let ((input (trivial-raw-io:read-char)))
 	       (cond ((eq input #\o) (run pos (not omniscience) limited))
 		     ((eq input #\l) (run pos omniscience (not limited)))
+		     ((eq input #\/) (run pos omniscience limited :elevation (not elevation)))
 		     (t
 		      (let ((new-pos (cond ((member input '(#\a #\w #\s #\d))
 					    (let ((new-pos (v+ pos (get-direction input))))
@@ -86,5 +97,3 @@
 			(when new-pos
 			  (run new-pos omniscience limited))))))))
     (run (setz *zero* (get-elevation *zero*)) nil lim)))
-
-    

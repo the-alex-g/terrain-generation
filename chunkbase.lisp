@@ -26,7 +26,6 @@
 (defun get-chunk-elevation (chunk pos)
   (gethash (setz pos 0) chunk))
 
-(setf *elevation-function*
-      (lambda (pos &optional below)
-	(with-chunk (chunk pos)
-	  (get-chunk-elevation chunk (setz pos (or below *max-elevation*))))))
+(defun get-elevation (pos)
+  (with-chunk (chunk pos)
+    (get-chunk-elevation chunk pos)))
