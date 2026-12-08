@@ -11,3 +11,7 @@
 (defun default (&optional follow)
   (load "terrain.lisp")
   (explore :trace follow))
+
+(defun curry (fn arg)
+  (lambda (&rest args)
+    (apply fn arg args)))
