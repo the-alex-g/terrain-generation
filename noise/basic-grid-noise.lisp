@@ -1,7 +1,5 @@
 (load "/home/the-alex-g/projects/terrain-generation/noise/noise-base.lisp")
 
-(defparameter *size* 5)
-
 (defun grid-noise (x y)
   (let* ((px (/ x *size*))
 	 (py (/ y *size*))
@@ -18,4 +16,4 @@
     (+ (* tl (- 1 dx) (- 1 dy))
        (* tr dx (- 1 dy))
        (* bl (- 1 dx) dy)
-       (* br dx dy))))  
+       (* br dx dy))))

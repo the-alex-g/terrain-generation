@@ -1,4 +1,5 @@
 (defparameter *seed* 1)
+(defparameter *size* 5)
 
 ; thanks Chat for pointing out that the thing I needed was just a hashing function
 (defun raw (x y)
@@ -15,3 +16,7 @@
 				 (weight (expt persistence octave)))
 			     `(* (,noise (/ x ,frequency) (/ y ,frequency)) ,weight))))
 	,(/ (- 1 (expt persistence octaves)) (- 1 persistence)))))
+
+(defun invert (noise)
+  (lambda (x y)
+    (- 1 (funcall noise x y))))

@@ -59,6 +59,10 @@
 							 :bg t)
 					    "   "))))))
 
+(defun sample-processor (func)
+  (set-elevation-processor func)
+  (print-terrain :distance 20 :all t))
+
 (defun get-direction (input)
   (cond ((eq input #\a) *left*)
 	((eq input #\d) *right*)
