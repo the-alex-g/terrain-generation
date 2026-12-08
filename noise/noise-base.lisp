@@ -7,3 +7,11 @@
 (defmacro with-seed-offset ((offset) &body body)
   `(let ((*seed* (+ *seed* ,offset)))
      ,@body))
+
+(defmacro compose (noise octaves lacunarity persistence)
+  `(lambda (x y)
+     (/ (+ ,@(loop for octave below octaves
+		   collect (let ((frequency (expt lacunarity octave))
+				 (weight (expt persistence octave)))
+			     `(* (,noise (/ x ,frequency) (/ y ,frequency)) ,weight))))
+	,(/ (- 1 (expt persistence octaves)) (- 1 persistence)))))
