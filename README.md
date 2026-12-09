@@ -33,5 +33,8 @@ The idea is to slightly shift the coordinates you sample your noise at by an amo
 ## Spirals
 I wanted a spiraly noise. Before Chat died trying to make spiral voronoi, I had it make a converter that just reads noise in polar coordinates instead of cartesian coordinates, making a pattern that spirals out from the center. I combined this with a function that transitioned from a spiral noise near the center to generic perlin noise further out to create a spiral in the middle of perlin hills.
 
+## Spatial Diffusion
+At least I think that's the right name. The basic idea is taking a geometric shape, like a circle or a rectangle or an amoeba, creating a gradient based on how far away you are from the boundary of the shape, and then blurring it with noise. I could see this being really useful for fixed-size maps, but I didn't think it would be easy to use to create an infinitely extensible map. If I spend more time on this, I may try to add an algorithm that scatters "structures" generated with spatial diffusion on top of another noise map. Why does that sound easier than building an entire map off of spatial diffusion?
+
 ## Noise Combinations
 I wrote these functions by hand in `noise/noise-base.lisp`. There's a macro for creating multi-octave noise, an inversion function, a function to interpolate between two noises, and a post-processing function that I used for smoothing output.
