@@ -1,8 +1,6 @@
 ;; Use one noise field to distort the coordinates of another noise field before sampling it.
 ;; programmed by hand, concept sourced from ChatGPT
 
-(load "/home/the-alex-g/projects/terrain-generation/noise/noise-base.lisp")
-
 (defparameter *warp* 8)
 
 (defun warp-coord (noise amount x y)
@@ -26,6 +24,9 @@
   (lambda (x y)
     (let ((warped-coord (funcall warp-func warp-noise amount x y)))
       (funcall noise (car warped-coord) (cdr warped-coord)))))
+
+(defun curl (noise amount &optional (warp-noise noise))
+  (warp noise amount :warp-noise warp-noise :warp-func #'curl-coord))
 
 (defun curl-noise (noise amount)
   (lambda (x y)

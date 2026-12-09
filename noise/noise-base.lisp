@@ -22,9 +22,12 @@
     (- 1 (funcall noise x y))))
 
 (defun combine (a b weight)
-  (lambda (x y)
-    (+ (* (funcall a x y) (- 1 weight))
-       (* (funcall b x y) weight))))
+  (if (functionp weight)
+      (lambda (x y)
+	(funcall weight x y (funcall a x y) (funcall b x y)))
+      (lambda (x y)
+	(+ (* (funcall a x y) (- 1 weight))
+	   (* (funcall b x y) weight)))))
 
 (defun process (noise func)
   (lambda (x y)
