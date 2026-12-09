@@ -3,7 +3,7 @@
 
 ; thanks Chat for pointing out that the thing I needed was just a hashing function
 (defun raw (x y)
-  (/ (mod (sxhash (list x y *seed*)) 10) 9))
+  (/ (mod (sxhash (list x y *seed*)) 100) 99))
 
 (defmacro with-seed-offset ((offset) &body body)
   `(let ((*seed* (+ *seed* ,offset)))
@@ -20,3 +20,12 @@
 (defun invert (noise)
   (lambda (x y)
     (- 1 (funcall noise x y))))
+
+(defun combine (a b weight)
+  (lambda (x y)
+    (+ (* (funcall a x y) (- 1 weight))
+       (* (funcall b x y) weight))))
+
+(defun process (noise func)
+  (lambda (x y)
+    (funcall func (funcall noise x y))))

@@ -11,14 +11,18 @@
     (cons (+ x (* (cos direction) magnitude amount))
 	  (+ y (* (sin direction) magnitude amount)))))
 
-(defun curl-coord (noise amount x y)
+(defun curl-vec (noise amount x y)
   (let* ((ep 0.001) ;; ep for epsilon
 	 (dx (/ (- (funcall noise (+ x ep) y) (funcall noise (- x ep) y)) (* 2 ep)))
 	 (dy (/ (- (funcall noise x (+ y ep)) (funcall noise x (- y ep))) (* 2 ep))))
-    (cons (+ x (* dy amount))
-	  (+ y (* (- dx) amount)))))
+    (cons (* amount dy) (* amount (- dx)))))
 
-(defun warped (noise amount &key (warp-noise noise) (warp-func #'warp-coord))
+(defun curl-coord (noise amount x y)
+  (let ((vec (curl-vec noise amount x y)))
+    (cons (+ x (car vec))
+	  (+ y (cdr vec)))))
+
+(defun warp (noise amount &key (warp-noise noise) (warp-func #'warp-coord))
   (lambda (x y)
     (let ((warped-coord (funcall warp-func warp-noise amount x y)))
       (funcall noise (car warped-coord) (cdr warped-coord)))))
@@ -29,3 +33,23 @@
 	   (dx (- (car cvec) x))
 	   (dy (- (cdr cvec) y)))
       (sqrt (+ (* dx dx) (* dy dy))))))
+
+(defun x-slope (noise amount)
+  (lambda (x y)
+    (+ 0.5 (* 0.5 (car (curl-vec noise amount x y))))))
+
+(defun y-slope (noise amount)
+  (lambda (x y)
+    (+ 0.5 (* 0.5 (cdr (curl-vec noise amount x y))))))
+
+;; this anisotropic function is pure gold
+(defun stretch (noise weight &optional (stretch-noise noise))
+  (lambda (x y)
+    (let ((direction (* 2 pi (funcall stretch-noise x y))))
+      (funcall noise
+	       (lerp x (- (* x (cos direction)) (* y (sin direction))) weight)
+	       (lerp y (+ (* x (sin direction)) (* y (cos direction))) weight)))))
+
+(defun scale (noise x-factor &optional (y-factor x-factor))
+  (lambda (x y)
+    (funcall noise (* x x-factor) (* y y-factor))))
