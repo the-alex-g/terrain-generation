@@ -59,7 +59,7 @@
 							 :bg t)
 					    "   "))))))
 
-(defun sample-processor (func)
+(defun sample (func)
   (set-elevation-processor func)
   (print-terrain :distance 25 :all t))
 
