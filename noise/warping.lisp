@@ -46,10 +46,14 @@
 ;; this anisotropic function is pure gold
 (defun stretch (noise weight &optional (stretch-noise noise))
   (lambda (x y)
-    (let ((direction (* 2 pi (funcall stretch-noise x y))))
+    (let* ((direction (* 2 pi (funcall stretch-noise x y)))
+	   (lx (with-seed-offset (1) (funcall stretch-noise x y)))
+	   (ly (with-seed-offset (4) (funcall stretch-noise x y)))
+	   (rx (- (* lx (cos direction)) (* ly (sin direction))))
+	   (ry (+ (* lx (sin direction)) (* ly (cos direction)))))
       (funcall noise
-	       (lerp x (- (* x (cos direction)) (* y (sin direction))) weight)
-	       (lerp y (+ (* x (sin direction)) (* y (cos direction))) weight)))))
+	       (+ x (* weight rx))
+	       (+ y (* weight ry))))))
 
 (defun scale (noise x-factor &optional (y-factor x-factor))
   (lambda (x y)
