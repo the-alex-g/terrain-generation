@@ -17,6 +17,9 @@
 (defun set-biomes (biome-fn)
   (setf *biome-processor* biome-fn))
 
+(defun greyscale ()
+  (setf *biome-processor* (lambda (x y) '(255 255 255))))
+
 (defun biomes (colors &optional (radius 2) (power 2))
   "Return a noise function (x y) -> (r g b) that tiles COLORS in smooth
 patches.  Each unit cell holds one randomly colored patch; nearby patch
