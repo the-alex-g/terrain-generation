@@ -21,9 +21,15 @@
 (defun calculate-color (r g b)
   (list r g b))
 
-(defun darken (color &optional (weight 1/6) (minimum 0))
+(defun hex-color (hex)
+  "Split an RRGGBB integer HEX code into (red green blue), each 0..255."
+  (list (ldb (byte 8 16) hex)
+        (ldb (byte 8 8) hex)
+        (ldb (byte 8 0) hex)))
+
+(defun darken (color &optional (weight 1/6) (min-percent 0))
   (mapcar (lambda (value)
-	    (max minimum (round (lerp value 0 weight))))
+	    (round (lerp value (* min-percent value) weight)))
 	  color))
 
 #|
