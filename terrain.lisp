@@ -5,16 +5,6 @@
 (defparameter *custom-actions* (make-hash-table))
 (defparameter *min-elevation* 0)
 (defparameter *max-elevation* 10)
-(defparameter *elevation-processor* (lambda (x y)
-				      (round (* *height* 0.5
-						(1+ (sin (* x (/ 1 *breadth*))))
-						(1+ (cos (* y (/ 1 *breadth*))))))))
-
-(defun set-elevation-processor (func)
-  (setf *elevation-processor* func))
-
-(defun get-elevation-percent (pos)
-  (funcall *elevation-processor* (x pos) (y pos)))
 
 (defun get-elevation (curr)
   (round (* *height* (if (listp curr) (get-elevation-percent curr) curr))))
@@ -91,7 +81,7 @@
 	     (clear-screen)
 	     (if elevation
 		 (print-elevation pos)
-		 (print-terrain :viewpoint pos :anchor (if trace pos *zero*) :all omniscience :num omniscience :distance distance))
+		 (print-terrain :viewpoint pos :anchor (if trace pos *zero*) :all omniscience :distance distance))
 	     (format t "omniscient: ~:[f~;t~]    limited: ~:[f~;t~]    elevation: ~d~%"
 		     omniscience limited (z pos))
 	     (let ((input (trivial-raw-io:read-char)))

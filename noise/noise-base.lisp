@@ -40,3 +40,6 @@
 (defun offset (noise a b)
   (lambda (x y)
     (funcall noise (+ x a) (+ y b))))
+
+(defun constant (val)
+  (lambda (x y) val))

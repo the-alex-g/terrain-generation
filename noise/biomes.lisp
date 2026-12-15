@@ -1,58 +1,133 @@
 (load "/home/the-alex-g/projects/terrain-generation/noise/noise-base.lisp")
 (load "/home/the-alex-g/projects/terrain-generation/noise/voronoi.lisp")
 
-(defparameter *biome-processor* (lambda (x y) (calculate-color 255 255 255)))
-(defparameter *biome-size* 8)
-(defparameter *default-colors* (mapcar #'hex-color (list #x36563e #x5f8971 #x907350 #xbec991 #x5a8b5d)))
+;; Fallback elevation (0..1) for biome patches without their own function.
+(defparameter *default-elevation-processor*
+  (lambda (x y)
+    (* 0.25
+       (1+ (sin (* x (/ 1 *breadth*))))
+       (1+ (cos (* y (/ 1 *breadth*)))))))
 
-(defun biome-patch-color (colors cx cy)
-  "Deterministic random color from COLORS for the patch centered in cell (CX CY)."
-  (nth (mod (floor (* (with-seed-offset (13) (raw cx cy)) (length colors)))
-            (length colors))
-       colors))
+;; Biome spec: (color . elevation-fn) pairs; bare colors fall back to
+;; *default-elevation-processor*.  Elevation functions return 0..1.
+(defparameter *biome-spec*
+  (list (cons (calculate-color 220 60 60) (constant 0.8))  ; highlands
+        (cons (calculate-color 80 160 80) (constant 0.3))  ; lowlands
+        (calculate-color 60 100 200)))                         ; fallback
+
+(defparameter *biome-size* 20)
 
 (defun get-biome-color (x y)
-  (funcall *biome-processor* x y))
+  (biomes x y))
 
-(defun set-biomes (biome-fn)
-  (setf *biome-processor* biome-fn))
+(defun set-elevation-processor (func)
+  (setf *default-elevation-processor* func))
+
+(defun get-elevation-percent (pos)
+  (elevations (x pos) (y pos)))
 
 (defun greyscale ()
-  (setf *biome-processor* (lambda (x y) '(255 255 255))))
+  (setf *biome-spec* '((255 255 255))))
 
-(defun biomes (colors &optional (radius 2) (power 2))
-  "Return a noise function (x y) -> (r g b) that tiles COLORS in smooth
-patches.  Each unit cell holds one randomly colored patch; nearby patch
-colors are blended with a modified-Shepard weight ((radius-d)/(radius*d))^power,
-which is pure at a patch center and falls to zero at RADIUS cells out, so
-patches stay distinct and boundaries stay seamless."
-  (lambda (x y)
-    (setf x (/ x *biome-size*))
-    (setf y (/ y *biome-size*))
-    (let* ((cell-x (floor x))
-	   (cell-y (floor y))
-	   (extent (ceiling radius))
-	   (wr 0.0) (wg 0.0) (wb 0.0)
-	   (wsum 0.0))
-      (loop for oy from (- extent) to extent do
-        (loop for ox from (- extent) to extent do
-	  (let* ((cx (+ cell-x ox))
-                 (cy (+ cell-y oy)))
-	    (multiple-value-bind (px py) (voronoi-feature-point cx cy 0 0 0)
-	      (let* ((dx (- x px))
-		     (dy (- y py))
-		     (d (sqrt (+ (* dx dx) (* dy dy)))))
-                (when (< d radius)
-		  (let* ((w (expt (/ (- radius d)
-				     (* radius (max d 1e-9)))
-				  power))
-                         (rgb (biome-patch-color colors cx cy)))
-		    (incf wr (* w (first rgb)))
-		    (incf wg (* w (second rgb)))
-		    (incf wb (* w (third rgb)))
-		    (incf wsum w))))))))
+(defun configure (colors fns)
+  (setf *biome-spec*
+	(mapcar (lambda (color fn)
+		  (when (integerp color)
+		    (setf color (hex-color color)))
+		  (if fn
+		      (cons color fn)
+		      color))
+		colors fns)))
+
+(defun patch-index (cx cy)
+  "Deterministic index into *BIOME-SPEC* for the patch centered in cell (CX CY).
+Shared by BIOMES and ELEVATIONS so a patch's color and elevation always come
+from the same entry."
+  (mod (floor (* (with-seed-offset (13) (raw cx cy)) (length *biome-spec*)))
+       (length *biome-spec*)))
+
+(defun entry-color (entry)
+  "The color part of a *BIOME-SPEC* entry, which is either (color . fn) or a bare color."
+  (if (consp (car entry)) (car entry) entry))
+
+(defun entry-elevation-fn (entry default-fn)
+  "The elevation function of a *BIOME-SPEC* entry, or DEFAULT-FN when the entry is a
+bare color or has no function.  COERCE accepts a function object, a symbol,
+or a quoted lambda expression."
+  (coerce (or (and (consp (car entry)) (cdr entry)) default-fn)
+          'function))
+
+(defun patch-samples (x y extractor radius power)
+  "Gather weighted samples around (X Y), in cell units.  EXTRACTOR maps a cell
+(cx cy) to the value to blend for that patch.  Returns (values weights values),
+two parallel lists, each weighted by the modified-Shepard falloff."
+  (let* ((cell-x (floor x))
+         (cell-y (floor y))
+         (extent (ceiling radius))
+         (weights nil)
+         (values nil))
+    (loop for oy from (- extent) to extent do
+      (loop for ox from (- extent) to extent do
+        (let* ((cx (+ cell-x ox))
+               (cy (+ cell-y oy)))
+          (multiple-value-bind (px py) (voronoi-feature-point cx cy 0 0 0)
+            (let* ((dx (- x px))
+                   (dy (- y py))
+                   (d (sqrt (+ (* dx dx) (* dy dy)))))
+              (when (< d radius)
+                (push (expt (/ (- radius d)
+                               (* radius (max d 1e-9)))
+                            power)
+                      weights)
+                (push (funcall extractor cx cy) values)))))))
+    (values (nreverse weights) (nreverse values))))
+
+(defun biomes (x y &optional (radius 2) (power 2))
+  "Return a noise function (x y) -> (r g b) that tiles the colors of *BIOME-SPEC* in
+smooth patches.  *BIOME-SPEC* is a list of entries: (color . elevation-fn), or a bare
+color (which uses the global elevation processor in ELEVATIONS)."
+  (setf x (/ x *biome-size*))
+  (setf y (/ y *biome-size*))
+  (multiple-value-bind (weights values)
+      (patch-samples x y
+                     (lambda (cx cy)
+                       (entry-color (nth (patch-index cx cy) *biome-spec*)))
+                     radius power)
+    (let ((wr 0.0) (wg 0.0) (wb 0.0) (wsum 0.0))
+      (loop for w in weights for rgb in values do
+        (incf wr (* w (first rgb)))
+        (incf wg (* w (second rgb)))
+        (incf wb (* w (third rgb)))
+        (incf wsum w))
       (if (zerop wsum)
-	  (biome-patch-color colors cell-x cell-y)
-	  (list (round (/ wr wsum))
+          (entry-color (nth (patch-index (floor x) (floor y)) *biome-spec*))
+          (list (round (/ wr wsum))
                 (round (/ wg wsum))
                 (round (/ wb wsum)))))))
+
+(defun elevations (x y &optional (radius 2) (power 2))
+  "Return a noise function (x y) -> height that blends the elevation functions
+of *BIOME-SPEC* in smooth patches.  Each patch's function is called with world
+coordinates; entries without a function fall back to DEFAULT-FN (by default the
+value of *elevation-processor* captured at call time)."
+  (let ((wx x) (wy y))
+    (setf x (/ x *biome-size*))
+    (setf y (/ y *biome-size*))
+    (multiple-value-bind (weights values)
+        (patch-samples x y
+                       (lambda (cx cy)
+                         (funcall (entry-elevation-fn
+                                   (nth (patch-index cx cy) *biome-spec*)
+                                   *default-elevation-processor*)
+                                  wx wy))
+                       radius power)
+      (let ((sum 0.0) (wsum 0.0))
+        (loop for w in weights for h in values do
+          (incf sum (* w h))
+          (incf wsum w))
+        (if (zerop wsum)
+            (funcall (entry-elevation-fn
+                      (nth (patch-index (floor x) (floor y)) *biome-spec*)
+                      *default-elevation-processor*)
+                     wx wy)
+            (/ sum wsum))))))
