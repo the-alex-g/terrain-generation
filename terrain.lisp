@@ -7,7 +7,7 @@
 				      (round (* *height* 0.5
 						(1+ (sin (* x (/ 1 *breadth*))))
 						(1+ (cos (* y (/ 1 *breadth*))))))))
-(defparameter *biome-processor* (lambda (x y) 255))
+(defparameter *biome-processor* (lambda (x y) (calculate-color 255 255 255)))
 
 (defun set-elevation-processor (func)
   (setf *elevation-processor* func))
@@ -48,9 +48,9 @@
 (defun apply-biome (r &optional (g (with-seed-offset (1) r)) (b (with-seed-offset (2) r)))
   (setf *biome-processor*
 	(lambda (x y)
-	  (calculate-color (if (> (funcall r x y) 0.5) 5 0)
-			   (if (> (funcall g x y) 0.5) 5 0)
-			   (if (> (funcall b x y) 0.5) 5 0)))))
+	  (calculate-color (if (> (funcall r x y) 0.5) 255 0)
+			   (if (> (funcall g x y) 0.5) 255 0)
+			   (if (> (funcall b x y) 0.5) 255 0)))))
 
 (defun print-terrain (&key (viewpoint *zero*) (anchor *zero*) (distance 10) all num)
   (apply-default-colors)
@@ -66,7 +66,7 @@
 							       (num (format nil "~2d " (z pos)))
 							       (t "   "))
 							 (if (and num playerp)
-							     (calculate-color 5 0 0)
+							     (calculate-color 255 0 0)
 							     (darken color elevation))
 							 :bg t)
 					    "   "))))))

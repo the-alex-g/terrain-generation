@@ -48,5 +48,5 @@
   (format destination "~c[40;37m" #\esc))
 
 (defun apply-color (arg color &key bg destination)
-  (format destination "~c[~d;5;~dm~a~0@*~c[40;37m" #\esc
+  (format destination "~c[~d;2;~{~d~^;~}m~a~0@*~c[40;37m" #\esc
 	  (if bg 48 38) color arg))
