@@ -6,8 +6,8 @@
 (defun warp-coord (noise amount x y)
   (let ((magnitude (with-seed-offset (1) (funcall noise x y)))
 	(direction (* (with-seed-offset (2) (funcall noise x y)) pi 2)))
-    (cons (+ x (* (cos direction) magnitude amount))
-	  (+ y (* (sin direction) magnitude amount)))))
+    (values (+ x (* (cos direction) magnitude amount))
+	    (+ y (* (sin direction) magnitude amount)))))
 
 (defun curl-vec (noise amount x y)
   (let* ((ep 0.001) ;; ep for epsilon
@@ -22,8 +22,8 @@
 
 (defun warp (noise amount &key (warp-noise noise) (warp-func #'warp-coord))
   (lambda (x y)
-    (let ((warped-coord (funcall warp-func warp-noise amount x y)))
-      (funcall noise (car warped-coord) (cdr warped-coord)))))
+    (multiple-value-bind (ox oy) (funcall warp-func warp-noise amount x y)
+      (funcall noise ox oy))))
 
 (defun curl (noise amount &optional (warp-noise noise))
   (warp noise amount :warp-noise warp-noise :warp-func #'curl-coord))
@@ -58,3 +58,7 @@
 (defun scale (noise x-factor &optional (y-factor x-factor))
   (lambda (x y)
     (funcall noise (* x x-factor) (* y y-factor))))
+
+(defun crease (noise)
+  (lambda (x y)
+    (* 2 (abs (- (funcall noise x y) 0.5)))))
