@@ -32,3 +32,7 @@
 (defun process (noise func)
   (lambda (x y)
     (funcall func (funcall noise x y))))
+
+(defun offset (noise a b)
+  (lambda (x y)
+    (funcall noise (+ x a) (+ y b))))
