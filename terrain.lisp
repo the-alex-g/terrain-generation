@@ -16,7 +16,7 @@
   (funcall *elevation-processor* (x pos) (y pos)))
 
 (defun get-elevation (curr)
-  (round (* *height* curr)))
+  (round (* *height* (if (listp curr) (get-elevation-percent curr) curr))))
 
 (defun blocks-los (pos)
   (> (get-elevation pos) (z pos)))
@@ -108,7 +108,7 @@
 		      (let ((direction (get-direction (trivial-raw-io:read-char))))
 			(if direction
 			    (let* ((new-pos (v+ pos direction))
-				   (elevation (get-elevation new-pos)))
+				   (elevation (get-elevation (get-elevation-percent new-pos))))
 			      (if (<= elevation (1+ (z pos)))
 				  (run (setz new-pos elevation) omniscience limited)
 				  (run pos omniscience limited)))
