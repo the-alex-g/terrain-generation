@@ -5,7 +5,7 @@
 (load "/home/the-alex-g/projects/terrain-generation/noise/basic-grid-noise.lisp")
 (load "/home/the-alex-g/projects/terrain-generation/noise/warping.lisp")
 
-(mapcar #'sample-processor
+(mapcar #'sample
 	(list (process (combine #'perlin (curl-noise #'perlin 4) 0.5) (lambda (x) (sin (* x pi 0.5))))
 	      (combine (spiral #'perlin) #'perlin (lambda (x y a b)
 						    (let ((weight (/ 1 (+ 1 (expt (/ (sqrt (+ (* x x)
@@ -15,5 +15,5 @@
 						      (+ (* a weight) (* b (- 1 weight))))))
 	      (stretch #'perlin 1.0)
 	      (curl-noise #'grid-noise 8)
-	      (curl-noise #'voronoi 8)
+	      (curl-noise (voronoi) 8)
 	      (curl-noise #'perlin 8)))
