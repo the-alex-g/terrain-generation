@@ -7,12 +7,16 @@
 				      (round (* *height* 0.5
 						(1+ (sin (* x (/ 1 *breadth*))))
 						(1+ (cos (* y (/ 1 *breadth*))))))))
+(defparameter *biome-processor* (lambda (x y) 255))
 
 (defun set-elevation-processor (func)
   (setf *elevation-processor* func))
 
-(defun get-elevation (pos)
-  (round (* *height* (funcall *elevation-processor* (x pos) (y pos)))))
+(defun get-elevation-percent (pos)
+  (funcall *elevation-processor* (x pos) (y pos)))
+
+(defun get-elevation (curr)
+  (round (* *height* curr)))
 
 (defun blocks-los (pos)
   (> (get-elevation pos) (z pos)))
@@ -41,21 +45,29 @@
 			   never (blocks-los (get-point s))))))
 	  return z))
 
+(defun apply-biome (r &optional (g (with-seed-offset (1) r)) (b (with-seed-offset (2) r)))
+  (setf *biome-processor*
+	(lambda (x y)
+	  (calculate-color (if (> (funcall r x y) 0.5) 5 0)
+			   (if (> (funcall g x y) 0.5) 5 0)
+			   (if (> (funcall b x y) 0.5) 5 0)))))
+
 (defun print-terrain (&key (viewpoint *zero*) (anchor *zero*) (distance 10) all num)
   (apply-default-colors)
   (format t "~{~{~a~}~%~}"
 	  (loop for y from (- (y anchor) distance) to (+ (y anchor) distance)
 		collect (loop for x from (- (x anchor) distance) to (+ (x anchor) distance)
-			      collect (let* ((pos (vec x y (get-elevation (vec x y 0))))
-					     (playerp (v= viewpoint pos :2d t))
-					     (los (has-los (incz viewpoint) pos)))
-					(if (or all los)
+ 			      collect (let* ((elevation (get-elevation-percent (vec x y 0)))
+					     (pos (vec x y (get-elevation elevation)))
+					     (color (funcall *biome-processor* x y))
+					     (playerp (v= viewpoint pos :2d t)))
+					(if (or all (has-los (incz viewpoint) pos))
 					    (apply-color (cond (playerp " @ ")
 							       (num (format nil "~2d " (z pos)))
 							       (t "   "))
 							 (if (and num playerp)
 							     (calculate-color 5 0 0)
-							     (grey (+ 6 (if all (z pos) los))))
+							     (darken color elevation))
 							 :bg t)
 					    "   "))))))
 
