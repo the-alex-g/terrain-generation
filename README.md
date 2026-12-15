@@ -38,3 +38,23 @@ At least I think that's the right name. The basic idea is taking a geometric sha
 
 ## Noise Combinations
 I wrote these functions by hand in `noise/noise-base.lisp`. There's a macro for creating multi-octave noise, an inversion function, a function to interpolate between two noises, and a post-processing function that I used for smoothing output.
+
+# Part Two: Noise Continued
+
+For this part, I made use of Deepseek through the OMP harness. Between prompts, I often manually edited the code, and sometimes it freaked out/overwrote my changes, which I'm not surprised about. I asked it to perform a range of task difficulties, and there was only one case where I'm confident doing it by hand would have been faster and better. I asked it to combine two systems and it took a very long time to produce the wrong result. However, its bad output helped me see how I actually wanted to organize the system, so I went in and made it work like I wanted.
+
+## Spirals Again
+
+Deepseek effortlessly constructed a spiraly noise based on voronoi. Now I can rest in peace.
+
+## Voronoi with Varying Cell Sizes
+
+The default voronoi noise has fairly uniform cell sizes. Deepseek produced one version composed of squares of differently-sized voronoi noises, then a second version where amorphous regions of varying cell sizes coexist near each other.
+
+## Colors
+
+Deepseek converted my color functions to use 24-bit RGB color instead of 8-bit RGB color, producing a smoother gradient. Then I/it wrote functions to apply those colors in smoothly combining regions.
+
+## Varying Terrain Types
+
+With the colored map in place, I wanted to be able to change the terrain characteristics within each color. After some trial and error, I/it got this to work. This is where the failed system merger I mentioned above came in---I was trying to get Deepseek to replace the original elevation calculations with the new, biome-dependent elevation functions.

@@ -1,6 +1,7 @@
 (load "/home/the-alex-g/projects/terrain-generation/noise/noise-base.lisp")
 (load "/home/the-alex-g/projects/terrain-generation/noise/voronoi.lisp")
 
+(defparameter *breadth* 2)
 ;; Fallback elevation (0..1) for biome patches without their own function.
 (defparameter *default-elevation-processor*
   (lambda (x y)
@@ -16,15 +17,6 @@
         (calculate-color 60 100 200)))                         ; fallback
 
 (defparameter *biome-size* 20)
-
-(defun get-biome-color (x y)
-  (biomes x y))
-
-(defun set-elevation-processor (func)
-  (setf *default-elevation-processor* func))
-
-(defun get-elevation-percent (pos)
-  (elevations (x pos) (y pos)))
 
 (defun greyscale ()
   (setf *biome-spec* '((255 255 255))))
@@ -131,3 +123,12 @@ value of *elevation-processor* captured at call time)."
                       *default-elevation-processor*)
                      wx wy)
             (/ sum wsum))))))
+
+(defun get-biome-color (x y)
+  (biomes x y))
+
+(defun set-elevation-processor (func)
+  (setf *default-elevation-processor* func))
+
+(defun get-elevation-percent (pos)
+  (elevations (x pos) (y pos)))

@@ -1,7 +1,6 @@
 (load "noise/biomes.lisp")
 
 (defparameter *height* 5)
-(defparameter *breadth* 2)
 (defparameter *custom-actions* (make-hash-table))
 (defparameter *min-elevation* 0)
 (defparameter *max-elevation* 10)

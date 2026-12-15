@@ -42,4 +42,4 @@
     (funcall noise (+ x a) (+ y b))))
 
 (defun constant (val)
-  (lambda (x y) val))
+  (lambda (x y) (declare (ignore x y)) val))
