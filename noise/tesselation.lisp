@@ -132,3 +132,60 @@ lines on the edges and the same grid deformation as HEX-HONEYCOMB."
       (if (tri-lead-p fx fy diag)
           *lead-color*
           (entry-color (nth (tri-index cx cy tri) *biome-spec*))))))
+
+;; --- Rectangular BSP tessellation ---
+
+;; Side (world units) of the coarse cell each BSP tree subdivides.
+(defparameter *rect-size* 20)
+
+;; Maximum BSP recursion depth (also sets the typical pane size).
+(defparameter *rect-depth* 5)
+
+;; Integer resolution of a cell's internal grid (node identity space).
+(defparameter *rect-grid* 1024)
+
+(defun node-hash (cx cy x0 y0 x1 y1)
+  "Deterministic 0..1 hash of a BSP node's identity."
+  (/ (mod (sxhash (list cx cy x0 y0 x1 y1 *seed*)) 100) 99))
+
+(defun leaf-lead-p (px py x0 y0 x1 y1)
+  "True when point (PX PY), in grid units, is within *lead-width* of the
+rectangle [x0 x1]x[y0 y1]'s edges."
+  (let ((d (min (- px x0) (- x1 px) (- py y0) (- y1 py))))
+    (< d (/ (* *lead-width* *rect-grid*) (* 2 *rect-size*)))))
+
+(defun rect-bsp (x y)
+  "Flat color of the BSP rectangle containing (X Y): a non-grid-aligned
+rectangular tessellation with lead lines on the split edges."
+  (let* ((sx (/ x *rect-size*))
+         (sy (/ y *rect-size*))
+         (cx (floor sx))
+         (cy (floor sy))
+         (px (* (- sx cx) *rect-grid*))
+         (py (* (- sy cy) *rect-grid*)))
+    (labels ((leaf-p (x0 y0 x1 y1 depth)
+               (or (>= depth *rect-depth*)
+                   (< (- x1 x0) 4)
+                   (< (- y1 y0) 4)
+                   (< (with-seed-offset (1) (node-hash cx cy x0 y0 x1 y1))
+                      (/ depth *rect-depth*))))
+             (descend (x0 y0 x1 y1 depth)
+               (if (leaf-p x0 y0 x1 y1 depth)
+                   (let ((idx (mod (floor (* (with-seed-offset (4) (node-hash cx cy x0 y0 x1 y1))
+                                             (length *biome-spec*)))
+                                    (length *biome-spec*))))
+                     (if (leaf-lead-p px py x0 y0 x1 y1)
+                         *lead-color*
+                         (entry-color (nth idx *biome-spec*))))
+                   (if (> (with-seed-offset (2) (node-hash cx cy x0 y0 x1 y1)) 0.5)
+                       (let* ((f (max 0.2 (min 0.8 (with-seed-offset (3) (node-hash cx cy x0 y0 x1 y1)))))
+                              (m (max (1+ x0) (min (1- x1) (+ x0 (floor (* f (- x1 x0))))))))
+                         (if (< px m)
+                             (descend x0 y0 m y1 (1+ depth))
+                             (descend m y0 x1 y1 (1+ depth))))
+                       (let* ((f (max 0.2 (min 0.8 (with-seed-offset (3) (node-hash cx cy x0 y0 x1 y1)))))
+                              (m (max (1+ y0) (min (1- y1) (+ y0 (floor (* f (- y1 y0))))))))
+                         (if (< py m)
+                             (descend x0 y0 x1 m (1+ depth))
+                             (descend x0 m x1 y1 (1+ depth))))))))
+      (descend 0 0 *rect-grid* *rect-grid* 0))))
