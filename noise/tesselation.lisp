@@ -15,6 +15,9 @@
 (defparameter *hex-warp* 3)
 (defparameter *hex-warp-scale* 60)
 
+;; Wavelength (world units) of the straight-vs-curved mask field.
+(defparameter *hex-warp-mask-scale* 80)
+
 (defun hex-coord (x y)
   "Integer axial coordinates (Q R) of the pointy-top hexagon containing (X Y)."
   (let* ((qf (/ (- (* (sqrt 3) x) y) (* 3 *hex-size*)))
@@ -43,13 +46,32 @@
   (values (* *hex-size* (sqrt 3) (+ q (* 0.5 r)))
           (* *hex-size* 1.5 r)))
 
+(defun warp-fbm (x y)
+  "Multi-octave Perlin value noise in [0,1] for the grid deformation, with a
+base wavelength of *hex-warp-scale* and finer octaves for organic detail."
+  (let ((f (/ *size* *hex-warp-scale*)))
+    (/ (+ (perlin (* x f) (* y f))
+          (* 0.5 (perlin (* 2 x f) (* 2 y f)))
+          (* 0.25 (perlin (* 4 x f) (* 4 y f)))
+          (* 0.125 (perlin (* 8 x f) (* 8 y f))))
+       1.875)))
+
+(defun warp-mask (x y)
+  "0..1 field deciding how much the grid warps: 0 = straight lines, 1 = curved.
+Low frequency, so straight and curved regions are large coherent patches."
+  (let* ((f (/ *size* *hex-warp-mask-scale*))
+         (v (perlin (* x f) (* y f)))
+         (s (max 0.0 (min 1.0 (/ (- v 0.4) 0.2)))))
+    (* s s (- 3 (* 2 s)))))
+
 (defun grid-displace (x y)
-  "Displace (X Y) by a smooth low-frequency field to deform the grid."
-  (let* ((f (/ *size* *hex-warp-scale*))
-         (mag (with-seed-offset (1) (perlin (* x f) (* y f))))
-         (dir (* pi 2 (with-seed-offset (2) (perlin (* x f) (* y f))))))
-    (values (+ x (* (cos dir) mag *hex-warp*))
-            (+ y (* (sin dir) mag *hex-warp*)))))
+  "Displace (X Y) by a smooth field, warped only where WARP-MASK is high, so
+the grid keeps straight lines in some regions and curves in others."
+  (let* ((mag (with-seed-offset (1) (warp-fbm x y)))
+         (dir (* pi 2 (with-seed-offset (2) (warp-fbm x y))))
+         (amount (* *hex-warp* (warp-mask x y))))
+    (values (+ x (* (cos dir) mag amount))
+            (+ y (* (sin dir) mag amount)))))
 
 (defun hex-lead-p (x y q r)
   "True when (X Y) lies within *lead-width* of a hexagon boundary."
