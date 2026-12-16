@@ -17,6 +17,7 @@
         (calculate-color 60 100 200)))                         ; fallback
 
 (defparameter *biome-size* 20)
+(defparameter *biome-color-accessor* (constant '(255 255 255)))
 
 (defun greyscale ()
   (setf *biome-spec* '((255 255 255))))
@@ -139,10 +140,15 @@ value of *elevation-processor* captured at call time)."
             (/ sum wsum))))))
 
 (defun get-biome-color (x y)
-  (sharp-biomes x y))
+  (funcall *biome-color-accessor* x y))
 
 (defun set-elevation-processor (func)
   (setf *default-elevation-processor* func))
 
 (defun get-elevation-percent (pos)
   (elevations (x pos) (y pos)))
+
+(defun set-biome (fn)
+  (setf *biome-color-accessor* fn))
+
+(set-biome #'biomes)
