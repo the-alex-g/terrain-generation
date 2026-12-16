@@ -23,13 +23,18 @@
 
 (defun configure (colors fns)
   (setf *biome-spec*
-	(mapcar (lambda (color fn)
-		  (when (integerp color)
-		    (setf color (hex-color color)))
-		  (if fn
-		      (cons color fn)
-		      color))
-		colors fns)))
+	(let ((p-colors (mapcar (lambda (color)
+				  (if (integerp color)
+				      (hex-color color)
+				      color))
+				colors)))
+	  (if fns
+	      (mapcar (lambda (color fn)
+			(if fn
+			    (cons color fn)
+			    color))
+		      p-colors fns)
+	      p-colors))))
 
 (defun patch-index (cx cy)
   "Deterministic index into *BIOME-SPEC* for the patch centered in cell (CX CY).
@@ -97,6 +102,15 @@ color (which uses the global elevation processor in ELEVATIONS)."
                 (round (/ wg wsum))
                 (round (/ wb wsum)))))))
 
+(defun sharp-biomes (x y)
+  "Nearest-patch color at (X Y) with sharp Voronoi boundaries (no blending)."
+  (setf x (/ x *biome-size*))
+  (setf y (/ y *biome-size*))
+  (multiple-value-bind (min-distance px py cx cy)
+      (voronoi-nearest-point x y (constant 0))
+    (declare (ignore min-distance px py))
+    (entry-color (nth (patch-index cx cy) *biome-spec*))))
+
 (defun elevations (x y &optional (radius 2) (power 2))
   "Return a noise function (x y) -> height that blends the elevation functions
 of *BIOME-SPEC* in smooth patches.  Each patch's function is called with world
@@ -125,7 +139,7 @@ value of *elevation-processor* captured at call time)."
             (/ sum wsum))))))
 
 (defun get-biome-color (x y)
-  (biomes x y))
+  (sharp-biomes x y))
 
 (defun set-elevation-processor (func)
   (setf *default-elevation-processor* func))
