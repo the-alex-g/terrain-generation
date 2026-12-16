@@ -43,6 +43,10 @@ I wrote these functions by hand in `noise/noise-base.lisp`. There's a macro for 
 
 For this part, I made use of Deepseek through the OMP harness. Between prompts, I often manually edited the code, and sometimes it freaked out/overwrote my changes, which I'm not surprised about. I asked it to perform a range of task difficulties, and there was only one case where I'm confident doing it by hand would have been faster and better. I asked it to combine two systems and it took a very long time to produce the wrong result. However, its bad output helped me see how I actually wanted to organize the system, so I went in and made it work like I wanted.
 
+One more thought I want to log for posterity: OMP suggests the next prompt you might want to give. Often, this prompt starts with praising the LLM. Why? Does the LLM respond to praise? Or is it just modeling itself off of human interactions where people are capable of doing praiseworthy work? What does it mean that the LLM encourages the user to praise it? Finally, can I tell it to stop doing that?
+
+The final price of all this designing was $3.20.
+
 ## Spirals Again
 
 Deepseek effortlessly constructed a spiraly noise based on voronoi. Now I can rest in peace.
@@ -58,3 +62,15 @@ Deepseek converted my color functions to use 24-bit RGB color instead of 8-bit R
 ## Varying Terrain Types
 
 With the colored map in place, I wanted to be able to change the terrain characteristics within each color. After some trial and error, I/it got this to work. This is where the failed system merger I mentioned above came in---I was trying to get Deepseek to replace the original elevation calculations with the new, biome-dependent elevation functions.
+
+## Stained Glass
+
+Another thing I've wanted to do for a long time is procedurally generate stained-glass-like patterns. I looked online for some inspirational pictures and asked Deepseek what it thought. I had it generate regular grids of hexagons and triangles, which was kind of boring. Then I tried deforming those regular grids, but it still didn't look good.
+
+I then decided to try to implement a particular motif that I saw repeated many times in my searching: a bunch of rectangles interspersed with circles. I started by having Deepseek generate a rectangular tiling using binary space partitioning, then had it implement the circles on top in another pass.
+
+During this part of development, I experimented with interrupting Deepseek in the middle of its "thought" process and offering clarifications or corrections. It felt good, but I think it confused the model more than helped it.
+
+Finally, we ended up with the pattern I wanted. Due to the limitations of ASCII pixel art, the circles are pretty blobby, but that's OK. There was a problem with the rectangle grid not changing with the seed, and Deepseek figured out that it was because the built-in sxhash function I was using to generate arbitrary numbers only processed the first few items in a list and ignored the rest. In the BSP case, the seed appeared as the last item in a long list and so wasn't being hashed with the rest of the values. On one hand, if I was writing the code, I wouldn't have tried to hash such a long list. On the other hand, if I were debugging this error myself, I probably would never have figured out that this was the problem.
+
+Final thought on stained glass: the circles are placed using the same process as the voronoi feature points. This voronoi noise is really doing some heavy lifting.
