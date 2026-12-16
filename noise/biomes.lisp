@@ -22,7 +22,7 @@
 (defun greyscale ()
   (setf *biome-spec* '((255 255 255))))
 
-(defun configure (colors fns)
+(defun configure (colors &optional fns)
   (setf *biome-spec*
 	(let ((p-colors (mapcar (lambda (color)
 				  (if (integerp color)

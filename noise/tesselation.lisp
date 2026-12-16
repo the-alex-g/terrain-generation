@@ -145,8 +145,11 @@ lines on the edges and the same grid deformation as HEX-HONEYCOMB."
 (defparameter *rect-grid* 1024)
 
 (defun node-hash (cx cy x0 y0 x1 y1)
-  "Deterministic 0..1 hash of a BSP node's identity."
-  (/ (mod (sxhash (list cx cy x0 y0 x1 y1 *seed*)) 100) 99))
+  "Deterministic 0..1 hash of a BSP node's identity.  The six coordinates are
+folded into two integers and hashed via RAW so the seed participates (SBCL's
+SXHASH ignores list elements past the first few)."
+  (raw (+ cx (* 4096 x0) (* 4096 4096 x1))
+       (+ cy (* 4096 y0) (* 4096 4096 y1))))
 
 (defun leaf-lead-p (px py x0 y0 x1 y1)
   "True when point (PX PY), in grid units, is within *lead-width* of the
