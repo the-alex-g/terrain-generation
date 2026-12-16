@@ -5,7 +5,7 @@
 (defparameter *hex-size* 20)
 
 ;; Thickness (world units) of the lead lines between hexagons.
-(defparameter *lead-width* 2)
+(defparameter *lead-width* 1)
 
 ;; Lead line color (dark slate).
 (defparameter *lead-color* (hex-color #x373c44))
@@ -139,7 +139,7 @@ lines on the edges and the same grid deformation as HEX-HONEYCOMB."
 (defparameter *rect-size* 20)
 
 ;; Maximum BSP recursion depth (also sets the typical pane size).
-(defparameter *rect-depth* 5)
+(defparameter *rect-depth* 3)
 
 ;; Integer resolution of a cell's internal grid (node identity space).
 (defparameter *rect-grid* 1024)
@@ -189,3 +189,52 @@ rectangular tessellation with lead lines on the split edges."
                              (descend x0 y0 x1 m (1+ depth))
                              (descend x0 m x1 y1 (1+ depth))))))))
       (descend 0 0 *rect-grid* *rect-grid* 0))))
+
+;; --- Circles over the rectangles ---
+
+;; Circle pane spacing (world units); defaults to *hex-size*.
+(defparameter *circle-distance* *hex-size*)
+
+;; Maximum circle radius (world units); defaults to *hex-size*/4.
+(defparameter *circle-radius* (/ *hex-size* 4))
+
+(defun nearest-circle (x y)
+  "Find the nearest circle center to (X Y).  Returns (values distance cx cy):
+the distance in world units and the center's cell.  Centers sit one per cell of
+spacing *circle-distance*, with limited jitter so circles never overlap."
+  (let* ((sx (/ x *circle-distance*))
+         (sy (/ y *circle-distance*))
+         (cx (floor sx))
+         (cy (floor sy))
+         (best most-positive-double-float)
+         (best-cx 0) (best-cy 0))
+    (loop for oy from -1 to 1 do
+      (loop for ox from -1 to 1 do
+        (let* ((ccx (+ cx ox))
+               (ccy (+ cy oy)))
+          (multiple-value-bind (px py) (voronoi-feature-point ccx ccy 0 0 0 0.8)
+            (let* ((wx (* px *circle-distance*))
+                   (wy (* py *circle-distance*))
+                   (d (sqrt (+ (expt (- x wx) 2) (expt (- y wy) 2)))))
+              (when (< d best)
+                (setf best d best-cx ccx best-cy ccy)))))))
+    (values best best-cx best-cy)))
+
+(defun circles (&optional (colors (mapcar #'entry-color *biome-spec*)))
+  "Stained-glass tiling: circles (each a pane with its own color) overlaid on
+the rectangular BSP grid.  Inside a circle: its color; on the ring: lead;
+otherwise: the rectangle underneath."
+  (lambda (x y)
+    (multiple-value-bind (d cx cy) (nearest-circle x y)
+      (let* ((h (min 1.0 (with-seed-offset (5) (raw cx cy))))
+             (r (* *circle-radius* (+ 0.2 (* 0.75 h)))))
+	(cond ((< d r)
+               (let ((idx (mod (floor (* (with-seed-offset (6) (raw cx cy))
+					 (length *biome-spec*)))
+                               (length *biome-spec*))))
+		 (nth idx colors)))
+              ((< (abs (- d r)) *lead-width*) *lead-color*)
+              (t (rect-bsp x y)))))))
+
+(defun configure-blank-colors ()
+  (configure '(#xff0000 #x00ff00 #x0000ff #xff00ff #xffff00 #x00fffff) nil))

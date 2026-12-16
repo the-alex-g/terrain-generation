@@ -7,19 +7,21 @@
   (+ (expt (- x1 x2) 2)
      (expt (- y1 y2) 2)))
 
-(defun voronoi-feature-point (cx cy detail sx sy)
+(defun voronoi-feature-point (cx cy detail sx sy &optional (jitter 1))
   "Feature point of sub-cell (sx, sy) inside unit cell (cx, cy) at DETAIL,
 jittered within its own 1/n x 1/n sub-cell so dense points stay local and
-form genuinely small cells."
+form genuinely small cells.  JITTER (0..1) is the fraction of the sub-cell the
+point varies over, centered: 1 = full jitter, 0 = fixed at the sub-cell center."
   (let* ((n (expt 2 detail))
          (w (/ 1.0 n))
+         (joff (* 0.5 (- 1 jitter)))
          (jx (with-seed-offset ((+ 11 (* 8 detail)))
                (raw (+ cx (* 4093 sx)) (+ cy (* 8191 sy)))))
          (jy (with-seed-offset ((+ 23 (* 8 detail)))
                (raw (+ cx 15731 (* 4093 sx))
                     (+ cy 789221 (* 8191 sy))))))
-    (values (+ cx (* (+ sx jx) w))
-            (+ cy (* (+ sy jy) w)))))
+    (values (+ cx (* (+ sx joff (* jitter jx)) w))
+            (+ cy (* (+ sy joff (* jitter jy)) w)))))
 
 (defun voronoi-density-detail (cx cy max-detail density-scale)
   "Detail level (0..MAX-DETAIL) for unit cell (CX, CY), read from a
